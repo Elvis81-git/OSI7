@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSI 七層架構與封裝互動教學網頁</title>
+    <!-- Tailwind CSS 讓介面現代且美觀 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .layer-box {
+            transition: all 0.3s ease;
+        }
+        .active-layer {
+            transform: scale(1.02);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+        /* 封包在網路中傳遞的動畫樣式 */
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.05); }
+        }
+        .packet-anim {
+            animation: pulse-glow 1.5s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans min-h-screen flex flex-col justify-between">
+
+    <!-- 頂部標題區 -->
+    <header class="bg-slate-800 border-b border-slate-700 py-4 px-6 shadow-md">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-blue-400">🌐 OSI 七層網路模型與封裝動畫</h1>
+                <p class="text-sm text-slate-400">高一資訊科技互動教學工具：帶領學生理解資料從發送端到接收端的奇幻旅程</p>
+            </div>
+            <div class="mt-4 md:mt-0 flex gap-3">
+                <button id="startBtn" onclick="startAnimation()" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold px-5 py-2 rounded-lg shadow transition flex items-center gap-2">
+                    ▶ 開始動畫模擬
+                </button>
+                <button onclick="resetAnimation()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-4 py-2 rounded-lg transition">
+                    🔄 重置
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="max-w-7xl mx-auto w-full p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- 左側：發送端 (Sender) -->
+        <section class="lg:col-span-4 bg-slate-800/80 backdrop-blur rounded-xl p-4 border border-slate-700 shadow-lg flex flex-col">
+            <div class="flex items-center justify-between mb-3 border-b border-slate-700 pb-2">
+                <h2 class="text-lg font-bold text-emerald-400">💻 發送端 (Sender)</h2>
+                <span class="text-xs bg-emerald-900 text-emerald-300 px-2 py-1 rounded">封裝 (Encapsulation)</span>
+            </div>
+            <p class="text-xs text-slate-400 mb-3">資料從第 7 層往下傳遞，每一層會加上專屬的標頭 (Header)。</p>
+            
+            <!-- 7 層堆疊 -->
+            <div id="senderLayers" class="flex flex-col gap-1.5 flex-grow">
+                <!-- 透過 JS 動態產生或預先渲染 -->
+            </div>
+        </section>
+
+        <!-- 中間：通道與即時動態解說 -->
+        <section class="lg:col-span-4 flex flex-col gap-4">
+            <!-- 網路傳輸模擬區 -->
+            <div class="bg-slate-800/80 backdrop-blur rounded-xl p-4 border border-slate-700 shadow-lg flex flex-col items-center justify-center min-h-[160px] relative overflow-hidden">
+                <h3 class="text-sm font-semibold text-blue-300 mb-2">網路傳輸通道 (Internet / Medium)</h3>
+                <div id="packetVisual" class="w-full bg-slate-900/90 border border-dashed border-slate-600 rounded-lg p-3 text-center transition-all duration-300">
+                    <span class="text-xs text-slate-400">點擊上方「開始動畫模擬」觀看資料流動</span>
+                </div>
+            </div>
+
+            <!-- 動態解說面板 -->
+            <div class="bg-slate-800/80 backdrop-blur rounded-xl p-5 border border-slate-700 shadow-lg flex-grow flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-blue-400 bg-blue-950 px-2 py-0.5 rounded border border-blue-800" id="currentLayerBadge">等待開始</span>
+                        <h3 class="text-lg font-bold text-white" id="currentLayerTitle">準備就緒</h3>
+                    </div>
+                    <div class="space-y-3 mt-4 text-sm">
+                        <div class="bg-slate-900/60 p-3 rounded-lg border border-slate-700/50">
+                            <span class="text-xs font-semibold text-emerald-400 block mb-1">📖 功能白話文：</span>
+                            <p id="layerDesc" class="text-slate-300">請點擊上方按鈕開始模擬資料傳輸過程，或直接點擊任一層查看詳細說明。</p>
+                        </div>
+                        <div class="bg-slate-900/60 p-3 rounded-lg border border-slate-700/50">
+                            <span class="text-xs font-semibold text-amber-400 block mb-1">📦 資料單位 / 關鍵協定：</span>
+                            <p id="layerUnit" class="text-slate-300 font-mono text-xs">-</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-700 text-center">
+                    <span id="animationStatus" class="text-xs text-slate-400 italic">狀態：閒置中</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 右側：接收端 (Receiver) -->
+        <section class="lg:col-span-4 bg-slate-800/80 backdrop-blur rounded-xl p-4 border border-slate-700 shadow-lg flex flex-col">
+            <div class="flex items-center justify-between mb-3 border-b border-slate-700 pb-2">
+                <h2 class="text-lg font-bold text-cyan-400">🖥️ 接收端 (Receiver)</h2>
+                <span class="text-xs bg-cyan-900 text-cyan-300 px-2 py-1 rounded">解封裝 (Decapsulation)</span>
+            </div>
+            <p class="text-xs text-slate-400 mb-3">資料從第 1 層往上傳遞，逐層剝除標頭，還原原始訊息。</p>
+            
+            <!-- 7 層堆疊 (反向呈現：從1到7) -->
+            <div id="receiverLayers" class="flex flex-col gap-1.5 flex-grow">
+                <!-- 透過 JS 動態產生 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 底部版權宣告 -->
+    <footer class="text-center py-4 text-xs text-slate-500 border-t border-slate-800 mt-6">
+        Designed for High School IT Education &bull; Based on OSI 7-Layer Model Textbook Specs
+    </footer>
+
+    <!-- JavaScript 互動與動畫邏輯 -->
+    <script>
+        // OSI 七層資料定義
+        const osiLayers = [
+            { id: 7, name: "第 7 層：應用層 (Application Layer)", unit: "訊息 (Message)", protocol: "HTTP, FTP, DNS, SMTP", desc: "提供使用者與網路應用程式的通訊介面（如瀏覽器、郵件軟體），讓使用者能發起網路請求。", color: "border-purple-500 bg-purple-950/30 text-purple-200" },
+            { id: 6, name: "第 6 層：表達層 (Presentation Layer)", unit: "訊息 (Message)", protocol: "SSL/TLS, JPEG, ASCII", desc: "負責資料格式轉換（編碼/解碼）、壓縮與解壓縮，以及資料加密/解密以確保安全。", color: "border-indigo-500 bg-indigo-950/30 text-indigo-200" },
+            { id: 5, name: "第 5 層：會議層 (Session Layer)", unit: "訊息 (Message)", protocol: "NetBIOS, RPC", desc: "負責建立、管理與終止傳輸資料兩端的交談與連線規則（如確認雙方通訊模式）。", color: "border-blue-500 bg-blue-950/30 text-blue-200" },
+            { id: 4, name: "第 4 層：傳輸層 (Transport Layer)", unit: "區段 (Segment)", protocol: "TCP, UDP", desc: "將長訊息切割成多個「區段」，並確保資料正確、安全送達（TCP 提供可靠確認，UDP 追求速度）。", color: "border-cyan-500 bg-cyan-950/30 text-cyan-200" },
+            { id: 3, name: "第 3 層：網路層 (Network Layer)", unit: "封包 (Packet)", protocol: "IP, ICMP, 路由器 (Router)", desc: "加入「IP 位址」，負責在複雜的網際網路中選取出最佳傳輸路徑（Routing）。", color: "border-emerald-500 bg-emerald-950/30 text-emerald-200" },
+            { id: 2, name: "第 2 層：資料連結層 (Data Link Layer)", unit: "資料框 (Frame)", protocol: "MAC 位址, 交換器 (Switch)", desc: "加入「MAC 位址」與錯誤檢查碼，確保節點與節點之間資料傳送的正確性。", color: "border-amber-500 bg-amber-950/30 text-amber-200" },
+            { id: 1, name: "第 1 層：實體層 (Physical Layer)", unit: "位元 (Bit)", protocol: "網路卡, 集線器 (Hub), 光纖/電纜", desc: "將資料轉換成電子信號（電壓高低或光脈衝），透過實體傳輸媒介實際傳送出去。", color: "border-rose-500 bg-rose-950/30 text-rose-200" }
+        ];
+
+        // 初始化畫面
+        function initLayers() {
+            const senderContainer = document.getElementById('senderLayers');
+            const receiverContainer = document.getElementById('receiverLayers');
+            
+            senderContainer.innerHTML = '';
+            receiverContainer.innerHTML = '';
+
+            // 發送端 (7 到 1)
+            osiLayers.forEach(layer => {
+                senderContainer.innerHTML += `
+                    <div id="sender-layer-${layer.id}" onclick="showLayerDetail(${layer.id})" class="layer-box border ${layer.color} p-2 rounded-lg cursor-pointer text-xs flex justify-between items-center transition">
+                        <span class="font-bold">L${layer.id} ${layer.name.split('：')[1].split(' ')[0]}</span>
+                        <span class="text-[10px] opacity-75">${layer.unit}</span>
+                    </div>
+                `;
+            });
+
+            // 接收端 (1 到 7，反向呈現符合解封裝順序)
+            const reversedLayers = [...osiLayers].reverse();
+            reversedLayers.forEach(layer => {
+                receiverContainer.innerHTML += `
+                    <div id="receiver-layer-${layer.id}" onclick="showLayerDetail(${layer.id})" class="layer-box border ${layer.color} p-2 rounded-lg cursor-pointer text-xs flex justify-between items-center transition">
+                        <span class="font-bold">L${layer.id} ${layer.name.split('：')[1].split(' ')[0]}</span>
+                        <span class="text-[10px] opacity-75">${layer.unit}</span>
+                    </div>
+                `;
+            });
+        }
+
+        function showLayerDetail(layerId) {
+            const layer = osiLayers.find(l => l.id === layerId);
+            if (!layer) return;
+
+            document.getElementById('currentLayerBadge').innerText = `Layer ${layer.id}`;
+            document.getElementById('currentLayerTitle').innerText = layer.name;
+            document.getElementById('layerDesc').innerText = layer.desc;
+            document.getElementById('layerUnit').innerText = `資料單位：${layer.unit} | 相關協定/硬體：${layer.protocol}`;
+        }
+
+        let isAnimating = false;
+
+        async function startAnimation() {
+            if (isAnimating) return;
+            isAnimating = false; // reset flag for safety
+            isAnimating = true;
+            
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('animationStatus').innerText = "狀態：發送端封裝中 (Encapsulation)...";
+
+            // 清除所有高亮
+            document.querySelectorAll('.layer-box').forEach(el => el.classList.remove('active-layer'));
+
+            // 1. 發送端從 7 走到 1
+            for (let i = 0; i < osiLayers.length; i++) {
+                const layer = osiLayers[i];
+                highlightSenderLayer(layer.id);
+                showLayerDetail(layer.id);
+                updatePacketVisual(layer, 'encapsulating');
+                await sleep(700);
+            }
+
+            // 2. 網路傳輸中
+            document.getElementById('animationStatus').innerText = "狀態：透過實體網路傳輸中 (Medium)...";
+            document.getElementById('packetVisual').innerHTML = `
+                <div class="packet-anim text-blue-400 font-bold text-sm">
+                    🚀 實體信號 (Bits) 正在穿梭網際網路中...
+                </div>
+                <div class="text-[10px] text-slate-400 mt-1">路由器 (Router) 依據 IP 決定最佳路徑</div>
+            `;
+            await sleep(1500);
+
+            // 3. 接收端從 1 走到 7
+            document.getElementById('animationStatus').innerText = "狀態：接收端解封裝中 (Decapsulation)...";
+            const receiverOrder = [1, 2, 3, 4, 5, 6, 7];
+            for (let i = 0; i < receiverOrder.length; i++) {
+                const layerId = receiverOrder[i];
+                const layer = osiLayers.find(l => l.id === layerId);
+                highlightReceiverLayer(layer.id);
+                showLayerDetail(layer.id);
+                updatePacketVisual(layer, 'decapsulating');
+                await sleep(700);
+            }
+
+            document.getElementById('animationStatus').innerText = "狀態：傳輸完成！資料已成功送達。";
+            document.getElementById('packetVisual').innerHTML = `
+                <div class="text-emerald-400 font-bold text-sm">
+                    ✅ 網頁資料已成功載入！
+                </div>
+                <div class="text-[10px] text-slate-400 mt-1">使用者順利在瀏覽器看到網頁畫面</div>
+            `;
+            document.getElementById('startBtn').disabled = false;
+            isAnimating = false;
+        }
+
+        function highlightSenderLayer(id) {
+            document.querySelectorAll('#senderLayers .layer-box').forEach(el => el.classList.remove('active-layer'));
+            const el = document.getElementById(`sender-layer-${id}`);
+            if (el) el.classList.add('active-layer');
+        }
+
+        function highlightReceiverLayer(id) {
+            document.querySelectorAll('#receiverLayers .layer-box').forEach(el => el.classList.remove('active-layer'));
+            const el = document.getElementById(`receiver-layer-${id}`);
+            if (el) el.classList.add('active-layer');
+        }
+
+        function updatePacketVisual(layer, mode) {
+            const actionText = mode === 'encapsulating' ? '⬇️ 封裝中：加上' : '⬆️ 解封裝：剝除';
+            document.getElementById('packetVisual').innerHTML = `
+                <div class="text-xs text-blue-300 font-semibold">${actionText} 第 ${layer.id} 層標頭</div>
+                <div class="text-sm font-bold text-white mt-1">${layer.unit}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">涉及協定：${layer.protocol}</div>
+            `;
+        }
+
+        function resetAnimation() {
+            isAnimating = false;
+            document.querySelectorAll('.layer-box').forEach(el => el.classList.remove('active-layer'));
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('animationStatus').innerText = "狀態：閒置中";
+            document.getElementById('currentLayerBadge').innerText = "等待開始";
+            document.getElementById('currentLayerTitle').innerText = "準備就緒";
+            document.getElementById('layerDesc').innerText = "請點擊上方按鈕開始模擬資料傳輸過程，或直接點擊任一層查看詳細說明。";
+            document.getElementById('layerUnit').innerText = "-";
+            document.getElementById('packetVisual').innerHTML = `<span class="text-xs text-slate-400">點擊上方「開始動畫模擬」觀看資料流動</span>`;
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // 頁面載入時初始化
+        window.onload = initLayers;
+    </script>
+</body>
+</html>
