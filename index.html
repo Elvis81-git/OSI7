@@ -1,270 +1,613 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OSI 七層架構與封裝互動教學網頁</title>
-    <!-- Tailwind CSS 讓介面現代且美觀 -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        .layer-box {
-            transition: all 0.3s ease;
-        }
-        .active-layer {
-            transform: scale(1.02);
-            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
-            border-color: #3b82f6;
-            background-color: #eff6ff;
-        }
-        /* 封包在網路中傳遞的動畫樣式 */
-        @keyframes pulse-glow {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.7; transform: scale(1.05); }
-        }
-        .packet-anim {
-            animation: pulse-glow 1.5s infinite;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🧅 OSI 七層網路模型與封裝洋蔥動畫｜零基礎資訊課</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-dark: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+    header {
+      background: #172033;
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { margin: 0 0 4px; font-size: clamp(1.3rem, 2.5vw, 1.75rem); color: #60a5fa; }
+    header p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+
+    .ctrl-bar {
+      max-width: 1200px;
+      margin: 14px auto 0;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .ctrl-bar input[type="text"] {
+      flex: 1 1 200px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid #475569;
+      background: var(--panel-dark);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+    .btn {
+      border: none;
+      border-radius: 9px;
+      padding: 9px 15px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-blue { background: #2563eb; }
+    .btn-green { background: #059669; }
+    .btn-gray { background: #475569; }
+    .btn-amber { background: #d97706; }
+
+    main {
+      max-width: 1200px;
+      margin: 16px auto;
+      padding: 0 14px 36px;
+      display: grid;
+      grid-template-columns: 1fr 1.35fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .card-head h2 { margin: 0; font-size: 1.05rem; }
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .layer-stack { display: flex; flex-direction: column; gap: 7px; }
+    .layer-box {
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      transition: all 0.2s ease;
+    }
+    .layer-box:hover { filter: brightness(1.15); }
+    .layer-box.active-layer {
+      transform: scale(1.03);
+      border-color: #fde047 !important;
+      background: #1d4ed8 !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
+    }
+
+    /* Layer distinct dark palette */
+    .c7 { border-color: #a855f7; background: rgba(168, 85, 247, 0.16); color: #e9d5ff; }
+    .c6 { border-color: #6366f1; background: rgba(99, 102, 241, 0.16); color: #c7d2fe; }
+    .c5 { border-color: #3b82f6; background: rgba(59, 130, 246, 0.16); color: #bfdbfe; }
+    .c4 { border-color: #06b6d4; background: rgba(6, 182, 212, 0.16); color: #a5f3fc; }
+    .c3 { border-color: #10b981; background: rgba(16, 185, 129, 0.16); color: #a7f3d0; }
+    .c2 { border-color: #f59e0b; background: rgba(245, 158, 11, 0.16); color: #fde68a; }
+    .c1 { border-color: #f43f5e; background: rgba(244, 63, 94, 0.16); color: #fecdd3; }
+
+    /* Onion Encapsulation Stage */
+    .onion-stage {
+      background: var(--panel-dark);
+      border: 1px dashed #475569;
+      border-radius: 12px;
+      padding: 16px 12px;
+      min-height: 170px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .onion-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px;
+      border-radius: 10px;
+      transition: all 0.25s;
+    }
+    .hdr-chip {
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #fff;
+      animation: popIn 0.25s ease;
+    }
+    .payload-chip {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 900;
+      background: #f8fafc;
+      color: #0f172a;
+      border: 2px solid #38bdf8;
+    }
+    .bits-stream {
+      font-family: Consolas, monospace;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #fb7185;
+      letter-spacing: 2px;
+      word-break: break-all;
+      animation: pulse 0.9s infinite;
+    }
+    @keyframes popIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+    .explain-box {
+      background: var(--panel-dark);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+    }
+    .explain-box h4 { margin: 0 0 4px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* Bottom extras: Mnemonic & Sorting Game */
+    .extras {
+      max-width: 1200px;
+      margin: 0 auto 40px;
+      padding: 0 14px;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 16px;
+    }
+    @media (max-width: 860px) { .extras { grid-template-columns: 1fr; } }
+
+    .sort-pool, .sort-slots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .sort-chip {
+      background: #0b1220;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sort-chip:hover { border-color: var(--blue); }
+    .sort-chip.used { opacity: 0.35; pointer-events: none; }
+    .slot-item {
+      background: #172554;
+      border: 1px solid #3b82f6;
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    footer { text-align: center; color: #64748b; font-size: 0.82rem; padding: 14px; border-top: 1px solid #1e293b; }
+  </style>
 </head>
-<body class="bg-slate-900 text-slate-100 font-sans min-h-screen flex flex-col justify-between">
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>🧅 OSI 七層網路模型與「包洋蔥」封裝動畫</h1>
+        <p>輸入一句你想傳的話，親眼看資料怎麼一層層裝箱（封裝）變成 0101 訊號，再到對方拆箱（解封裝）還原！</p>
+      </div>
+      <div style="font-size:0.85rem;color:#fde047;font-weight:700;">💡 點擊任一層卡片都可隨時查看詳解</div>
+    </div>
 
-    <!-- 頂部標題區 -->
-    <header class="bg-slate-800 border-b border-slate-700 py-4 px-6 shadow-md">
-        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center">
-            <div>
-                <h1 class="text-2xl font-bold text-blue-400">🌐 OSI 七層網路模型與封裝動畫</h1>
-                <p class="text-sm text-slate-400">高一資訊科技互動教學工具：帶領學生理解資料從發送端到接收端的奇幻旅程</p>
-            </div>
-            <div class="mt-4 md:mt-0 flex gap-3">
-                <button id="startBtn" onclick="startAnimation()" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold px-5 py-2 rounded-lg shadow transition flex items-center gap-2">
-                    ▶ 開始動畫模擬
-                </button>
-                <button onclick="resetAnimation()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-4 py-2 rounded-lg transition">
-                    🔄 重置
-                </button>
-            </div>
+    <div class="ctrl-bar">
+      <span style="font-weight:700;font-size:0.9rem;">💬 輸入你想傳的訊息：</span>
+      <input type="text" id="msgInput" value="明天放假嗎?" maxlength="20" />
+      <button id="btnAuto" class="btn btn-blue" onclick="startAuto()">▶ 自動播放動畫</button>
+      <button id="btnStep" class="btn btn-green" onclick="nextSingleStep()">👣 單步往下走 (0/15)</button>
+      <button class="btn btn-gray" onclick="resetAll()">🔄 立即重置</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 左：發送端 -->
+    <section class="card">
+      <div class="card-head">
+        <h2 style="color:#4ade80;">💻 發送端 (Sender)</h2>
+        <span class="badge" style="background:#064e3b;color:#6ee7b7;">由上往下：封裝包箱</span>
+      </div>
+      <div id="senderLayers" class="layer-stack"></div>
+    </section>
+
+    <!-- 中：洋蔥封裝視覺化 ＋ 詳解 -->
+    <section class="card">
+      <div class="card-head">
+        <h2 style="color:#38bdf8;" id="stageTitle">📦 即時封裝洋蔥透視</h2>
+        <span class="badge" style="background:#1e3a8a;color:#93c5fd;" id="stepBadge">待機中</span>
+      </div>
+
+      <div class="onion-stage" id="onionStage">
+        <div style="color:#94a3b8;font-size:0.9rem;">
+          點上方 <b>「▶ 自動播放動畫」</b> 或 <b>「👣 單步往下走」</b><br>觀察你的訊息如何像網購包裹一樣層層包裝！
         </div>
-    </header>
+      </div>
 
-    <!-- 主要內容區 -->
-    <main class="max-w-7xl mx-auto w-full p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="explain-box">
+        <h4 style="color:#4ade80;">📖 這一層在幹嘛（白話文）</h4>
+        <div id="layerDesc">點擊左側或右側任意一層，就能看到它的功能、網購包裹比喻與必考協定。</div>
+      </div>
 
-        <!-- 左側：發送端 (Sender) -->
-        <section class="lg:col-span-4 bg-slate-800/80 backdrop-blur rounded-xl p-4 border border-slate-700 shadow-lg flex flex-col">
-            <div class="flex items-center justify-between mb-3 border-b border-slate-700 pb-2">
-                <h2 class="text-lg font-bold text-emerald-400">💻 發送端 (Sender)</h2>
-                <span class="text-xs bg-emerald-900 text-emerald-300 px-2 py-1 rounded">封裝 (Encapsulation)</span>
+      <div class="explain-box" style="border-color:#d97706;">
+        <h4 style="color:#fbbf24;">📦 網購寄包裹比喻</h4>
+        <div id="layerAnalogy">就像你在蝦皮下單買東西，倉庫層層裝箱、貼地址條碼、交給貨車，最後送到你家拆箱！</div>
+      </div>
+
+      <div class="explain-box">
+        <h4 style="color:#38bdf8;">🏷️ 資料單位 (PDU) ＆ 關鍵協定／硬體</h4>
+        <div id="layerMeta" style="font-family:Consolas,'Microsoft JhengHei',monospace;font-size:0.84rem;color:#cbd5e1;">-</div>
+      </div>
+    </section>
+
+    <!-- 右：接收端 -->
+    <section class="card">
+      <div class="card-head">
+        <h2 style="color:#38bdf8;">🖥️ 接收端 (Receiver)</h2>
+        <span class="badge" style="background:#164e63;color:#67e8f9;">由下往上：解封裝拆箱</span>
+      </div>
+      <div id="receiverLayers" class="layer-stack"></div>
+    </section>
+  </main>
+
+  <section class="extras">
+    <!-- 記憶口訣卡 -->
+    <div class="card">
+      <div class="card-head">
+        <h2 style="color:#fbbf24;">🧠 零基礎秒背口訣</h2>
+      </div>
+      <div style="font-size:0.9rem;display:flex;flex-direction:column;gap:8px;">
+        <div style="background:#0b1220;padding:10px 12px;border-radius:8px;border-left:4px solid #f59e0b;">
+          <b>從第 7 層背到第 1 層（由上往下封裝）：</b><br>
+          <span style="color:#fde047;font-weight:800;">「應、表、會、傳、網、資、實」</span><br>
+          <small style="color:#94a3b8;">聯想故事：<b>應</b>該先<b>表</b>達開<b>會</b>，再<b>傳</b>到<b>網</b>路上把<b>資</b>料變<b>實</b>體！</small>
+        </div>
+        <div style="background:#0b1220;padding:10px 12px;border-radius:8px;border-left:4px solid #38bdf8;">
+          <b>資料單位 (PDU) 必考四寶（L4 → L1）：</b><br>
+          L4 傳輸層＝<b>區段 (Segment)</b><br>
+          L3 網路層＝<b>封包 (Packet)</b>（配 <b>IP / 路由器</b>）<br>
+          L2 資料連結層＝<b>資料框 (Frame)</b>（配 <b>MAC / 交換器</b>）<br>
+          L1 實體層＝<b>位元 (Bit)</b>（<b>0101 電訊號 / 光纖</b>）
+        </div>
+      </div>
+    </div>
+
+    <!-- 1 分鐘排序挑戰遊戲 -->
+    <div class="card">
+      <div class="card-head">
+        <h2 style="color:#c084fc;">🎮 1 分鐘挑戰：依序排出 L7 ➔ L1！</h2>
+        <button class="btn btn-amber" style="padding:5px 10px;font-size:0.8rem;" onclick="initSortGame()">🔄 重玩</button>
+      </div>
+      <div style="font-size:0.86rem;color:#cbd5e1;">請從最上層 <b>第 7 層（應用層）</b> 一路點到最底層 <b>第 1 層（實體層）</b>：</div>
+      <div class="sort-pool" id="sortPool"></div>
+      <div style="margin-top:10px;font-size:0.82rem;color:#94a3b8;">你目前的排列順序：</div>
+      <div class="sort-slots" id="sortSlots"></div>
+      <div id="sortFeedback" style="margin-top:10px;font-weight:800;font-size:0.9rem;"></div>
+    </div>
+  </section>
+
+  <footer>技術型高中資訊科技互動教材｜純離線版，支援即時訊息封裝視覺化與七層排序小遊戲</footer>
+
+  <script>
+    const LAYERS = [
+      {
+        id: 7, short: "應用層", en: "Application", cls: "c7", chipBg: "#9333ea", chipLabel: "L7 HTTP",
+        unit: "訊息 (Message)", protocol: "HTTP, HTTPS, DNS, SMTP, FTP",
+        desc: "離人類最近的一層！提供瀏覽器、LINE、Gmail 等應用程式連上網的介面。",
+        analogy: "你在蝦皮 APP 上打好訊息、按下「我要購買」的那一刻。"
+      },
+      {
+        id: 6, short: "表達層", en: "Presentation", cls: "c6", chipBg: "#4f46e5", chipLabel: "L6 加密🔒",
+        unit: "訊息 (Message)", protocol: "TLS/SSL 加密, UTF-8, JPEG, ZIP",
+        desc: "負責把資料翻譯成統一格式（編碼）、壓縮瘦身，以及幫機密資料上鎖加密。",
+        analogy: "把商品裝進防撞氣泡紙並鎖上防拆安全封條（加密＋壓縮）。"
+      },
+      {
+        id: 5, short: "會議層", en: "Session", cls: "c5", chipBg: "#2563eb", chipLabel: "L5 交談ID",
+        unit: "訊息 (Message)", protocol: "Session ID, RPC, NetBIOS",
+        desc: "管理雙方什麼時候開始對話、保持連線不中斷，以及何時禮貌結束對話。",
+        analogy: "超商物流系統幫你開立一組專屬「訂單對話編號」，確保兩邊同步。"
+      },
+      {
+        id: 4, short: "傳輸層", en: "Transport", cls: "c4", chipBg: "#0891b2", chipLabel: "L4 TCP埠號",
+        unit: "區段 (Segment)", protocol: "TCP (可靠重傳), UDP (高速直播), Port 埠號",
+        desc: "把大資料切成好幾個小「區段」並貼上號碼牌與埠號，確保送達不缺頁。",
+        analogy: "商品太大箱，拆成「第 1/2 箱、第 2/2 箱」，送丟一箱會通知倉庫補寄！"
+      },
+      {
+        id: 3, short: "網路層", en: "Network", cls: "c3", chipBg: "#059669", chipLabel: "L3 IP地址",
+        unit: "封包 (Packet)", protocol: "IP 位址, 路由器 (Router), ICMP",
+        desc: "貼上起點與終點的「IP 位址」，讓沿路路由器幫忙決定要走哪條路最快到達。",
+        analogy: "在紙箱貼上「收件人郵遞區號與縣市地址」，郵局轉運站靠這個決定寄去哪個縣市。"
+      },
+      {
+        id: 2, short: "資料連結層", en: "Data Link", cls: "c2", chipBg: "#d97706", chipLabel: "L2 MAC頭", tailLabel: "尾碼FCS",
+        unit: "資料框 (Frame)", protocol: "MAC 實體卡號, 交換器 (Switch), 乙太網路",
+        desc: "加上相鄰網卡的「MAC 位址」與防出錯檢查碼（FCS），確保每一小段傳輸沒損毀。",
+        analogy: "貼上這台貨車專屬的「超商門市條碼」，司機刷條碼確認沒送錯店。"
+      },
+      {
+        id: 1, short: "實體層", en: "Physical", cls: "c1", chipBg: "#e11d48", chipLabel: "L1 0101訊號",
+        unit: "位元 (Bit)", protocol: "網路線, 光纖, Wi-Fi 電波, 集線器 (Hub)",
+        desc: "把所有包裝好的資料通通變成「0 與 1 的電流／光脈衝／無線電波」實際傳出去！",
+        analogy: "真正的物流貨車載著包裹開上高速公路，奔向目的地！"
+      }
+    ];
+
+    // 15 discrete steps: 0..6 (Sender L7->L1), 7 (Wire Bits), 8..14 (Receiver L1->L7)
+    const STEPS = [
+      ...LAYERS.map(l => ({ phase: 'send', layer: l })),
+      { phase: 'wire', layer: null },
+      ...[...LAYERS].reverse().map(l => ({ phase: 'recv', layer: l }))
+    ];
+
+    let animRunId = 0;
+    let currentStepIdx = -1;
+
+    function renderStacks() {
+      const sBox = document.getElementById('senderLayers');
+      const rBox = document.getElementById('receiverLayers');
+      sBox.innerHTML = '';
+      rBox.innerHTML = '';
+
+      LAYERS.forEach(l => {
+        sBox.innerHTML += `
+          <div id="s-l${l.id}" class="layer-box ${l.cls}" onclick="inspectLayer(${l.id})">
+            <b>L${l.id} ${l.short} <small style="opacity:.75;">(${l.en})</small></b>
+            <span style="font-size:0.75rem;opacity:.85;">${l.unit.split(' ')[0]}</span>
+          </div>`;
+      });
+      // Receiver stack shown top-down L7->L1 (standard textbook diagram) while animation climbs L1->L7!
+      LAYERS.forEach(l => {
+        rBox.innerHTML += `
+          <div id="r-l${l.id}" class="layer-box ${l.cls}" onclick="inspectLayer(${l.id})">
+            <b>L${l.id} ${l.short} <small style="opacity:.75;">(${l.en})</small></b>
+            <span style="font-size:0.75rem;opacity:.85;">${l.unit.split(' ')[0]}</span>
+          </div>`;
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function inspectLayer(id) {
+      const l = LAYERS.find(x => x.id === id);
+      if (!l) return;
+      document.getElementById('layerDesc').textContent = `【第 ${l.id} 層 ${l.short}】${l.desc}`;
+      document.getElementById('layerAnalogy').textContent = l.analogy;
+      document.getElementById('layerMeta').textContent = `資料單位：${l.unit} ｜ 常見協定/硬體：${l.protocol}`;
+    }
+
+    function renderOnion(stepIdx) {
+      const step = STEPS[stepIdx];
+      const msg = escapeHtml((document.getElementById('msgInput').value || '你好!').trim());
+      const stage = document.getElementById('onionStage');
+      const badge = document.getElementById('stepBadge');
+      const btnStep = document.getElementById('btnStep');
+
+      document.querySelectorAll('.layer-box').forEach(el => el.classList.remove('active-layer'));
+      btnStep.textContent = `👣 單步往下走 (${stepIdx + 1}/${STEPS.length})`;
+
+      if (step.phase === 'wire') {
+        badge.textContent = '實體網路傳輸中';
+        document.getElementById('stageTitle').textContent = '⚡ 實體網路線：0 與 1 訊號高速飛行';
+        document.getElementById('layerDesc').textContent = '所有封裝好的標頭與資料已化為二進位 010101 電子／光纖訊號，正穿越路由器與交換器飛向對方！';
+        document.getElementById('layerAnalogy').textContent = '物流貨車正在高速公路上全速行駛，朝收件人的超商前進！';
+        document.getElementById('layerMeta').textContent = '網路線 / 光纖 / Wi-Fi 無線電波（位元流 Bits）';
+        stage.innerHTML = `
+          <div style="font-size:0.85rem;color:#93c5fd;margin-bottom:8px;">🚀 正在透過實體媒介傳送位元流...</div>
+          <div class="bits-stream">01001000 01101001 10110101 00101110 11010011 01011010</div>
+          <div style="font-size:0.78rem;color:#94a3b8;margin-top:8px;">（裡面其實包裹著你的「${msg}」和 6 層標頭）</div>
+        `;
+        return;
+      }
+
+      const l = step.layer;
+      inspectLayer(l.id);
+
+      if (step.phase === 'send') {
+        document.getElementById(`s-l${l.id}`)?.classList.add('active-layer');
+        badge.textContent = `封裝中：L${l.id} ${l.short}`;
+        document.getElementById('stageTitle').textContent = `⬇️ 發送端封裝：套上第 ${l.id} 層外殼`;
+
+        if (l.id === 1) {
+          stage.innerHTML = `
+            <div style="font-size:0.82rem;color:#fda4af;margin-bottom:8px;">⚡ L1 實體層：把整顆封裝洋蔥轉成 0 與 1 電訊號！</div>
+            <div class="bits-stream">10100110 01110101 11001010 00111001 01010111</div>
+          `;
+        } else {
+          // Headers accumulated from L7 down to current l.id (outermost on left)
+          const headers = LAYERS.filter(x => x.id >= l.id && x.id <= 7).reverse();
+          const hasTail = l.id <= 2;
+          stage.innerHTML = `
+            <div style="font-size:0.82rem;color:#6ee7b7;margin-bottom:8px;">📦 目前包裹厚度：已套上 <b>${headers.length} 層</b>標頭（最左邊是最新加上去的！）</div>
+            <div class="onion-wrap">
+              ${headers.map(h => `<span class="hdr-chip" style="background:${h.chipBg};">${h.chipLabel}</span>`).join('')}
+              <span class="payload-chip">${l.id <= 6 ? '🔒 ' : ''}${msg}</span>
+              ${hasTail ? `<span class="hdr-chip" style="background:#d97706;">尾碼FCS</span>` : ''}
             </div>
-            <p class="text-xs text-slate-400 mb-3">資料從第 7 層往下傳遞，每一層會加上專屬的標頭 (Header)。</p>
-            
-            <!-- 7 層堆疊 -->
-            <div id="senderLayers" class="flex flex-col gap-1.5 flex-grow">
-                <!-- 透過 JS 動態產生或預先渲染 -->
+          `;
+        }
+      } else {
+        // Receiver decapsulating L1 -> L7
+        document.getElementById(`r-l${l.id}`)?.classList.add('active-layer');
+        badge.textContent = `解封裝中：L${l.id} ${l.short}`;
+        document.getElementById('stageTitle').textContent = `⬆️ 接收端拆箱：剝除第 ${l.id} 層標頭`;
+
+        if (l.id === 1) {
+          stage.innerHTML = `
+            <div style="font-size:0.82rem;color:#fda4af;margin-bottom:8px;">📡 L1 實體層收到 0101 電訊號，重新組回資料框往上送！</div>
+            <div class="bits-stream">10100110 01110101 ➔ 重組還原資料框...</div>
+          `;
+        } else if (l.id === 7) {
+          stage.innerHTML = `
+            <div style="font-size:0.9rem;color:#4ade80;font-weight:800;margin-bottom:10px;">🎉 全部標頭拆箱完成！對方的 APP 順利顯示你的原話：</div>
+            <div class="payload-chip" style="font-size:1.2rem;border-color:#22c55e;">💬「${msg}」</div>
+          `;
+        } else {
+          const remaining = LAYERS.filter(x => x.id > l.id && x.id <= 7).reverse();
+          stage.innerHTML = `
+            <div style="font-size:0.82rem;color:#67e8f9;margin-bottom:8px;">✂️ 已拆掉 <b>L${l.id} ${l.short}</b> 標頭，剩下 <b>${remaining.length} 層</b>往上傳：</div>
+            <div class="onion-wrap">
+              ${remaining.map(h => `<span class="hdr-chip" style="background:${h.chipBg};">${h.chipLabel}</span>`).join('')}
+              <span class="payload-chip">${l.id < 6 ? '🔒 ' : ''}${msg}</span>
             </div>
-        </section>
-
-        <!-- 中間：通道與即時動態解說 -->
-        <section class="lg:col-span-4 flex flex-col gap-4">
-            <!-- 網路傳輸模擬區 -->
-            <div class="bg-slate-800/80 backdrop-blur rounded-xl p-4 border border-slate-700 shadow-lg flex flex-col items-center justify-center min-h-[160px] relative overflow-hidden">
-                <h3 class="text-sm font-semibold text-blue-300 mb-2">網路傳輸通道 (Internet / Medium)</h3>
-                <div id="packetVisual" class="w-full bg-slate-900/90 border border-dashed border-slate-600 rounded-lg p-3 text-center transition-all duration-300">
-                    <span class="text-xs text-slate-400">點擊上方「開始動畫模擬」觀看資料流動</span>
-                </div>
-            </div>
-
-            <!-- 動態解說面板 -->
-            <div class="bg-slate-800/80 backdrop-blur rounded-xl p-5 border border-slate-700 shadow-lg flex-grow flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center gap-2 mb-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-blue-400 bg-blue-950 px-2 py-0.5 rounded border border-blue-800" id="currentLayerBadge">等待開始</span>
-                        <h3 class="text-lg font-bold text-white" id="currentLayerTitle">準備就緒</h3>
-                    </div>
-                    <div class="space-y-3 mt-4 text-sm">
-                        <div class="bg-slate-900/60 p-3 rounded-lg border border-slate-700/50">
-                            <span class="text-xs font-semibold text-emerald-400 block mb-1">📖 功能白話文：</span>
-                            <p id="layerDesc" class="text-slate-300">請點擊上方按鈕開始模擬資料傳輸過程，或直接點擊任一層查看詳細說明。</p>
-                        </div>
-                        <div class="bg-slate-900/60 p-3 rounded-lg border border-slate-700/50">
-                            <span class="text-xs font-semibold text-amber-400 block mb-1">📦 資料單位 / 關鍵協定：</span>
-                            <p id="layerUnit" class="text-slate-300 font-mono text-xs">-</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="mt-4 pt-3 border-t border-slate-700 text-center">
-                    <span id="animationStatus" class="text-xs text-slate-400 italic">狀態：閒置中</span>
-                </div>
-            </div>
-        </section>
-
-        <!-- 右側：接收端 (Receiver) -->
-        <section class="lg:col-span-4 bg-slate-800/80 backdrop-blur rounded-xl p-4 border border-slate-700 shadow-lg flex flex-col">
-            <div class="flex items-center justify-between mb-3 border-b border-slate-700 pb-2">
-                <h2 class="text-lg font-bold text-cyan-400">🖥️ 接收端 (Receiver)</h2>
-                <span class="text-xs bg-cyan-900 text-cyan-300 px-2 py-1 rounded">解封裝 (Decapsulation)</span>
-            </div>
-            <p class="text-xs text-slate-400 mb-3">資料從第 1 層往上傳遞，逐層剝除標頭，還原原始訊息。</p>
-            
-            <!-- 7 層堆疊 (反向呈現：從1到7) -->
-            <div id="receiverLayers" class="flex flex-col gap-1.5 flex-grow">
-                <!-- 透過 JS 動態產生 -->
-            </div>
-        </section>
-
-    </main>
-
-    <!-- 底部版權宣告 -->
-    <footer class="text-center py-4 text-xs text-slate-500 border-t border-slate-800 mt-6">
-        Designed for High School IT Education &bull; Based on OSI 7-Layer Model Textbook Specs
-    </footer>
-
-    <!-- JavaScript 互動與動畫邏輯 -->
-    <script>
-        // OSI 七層資料定義
-        const osiLayers = [
-            { id: 7, name: "第 7 層：應用層 (Application Layer)", unit: "訊息 (Message)", protocol: "HTTP, FTP, DNS, SMTP", desc: "提供使用者與網路應用程式的通訊介面（如瀏覽器、郵件軟體），讓使用者能發起網路請求。", color: "border-purple-500 bg-purple-950/30 text-purple-200" },
-            { id: 6, name: "第 6 層：表達層 (Presentation Layer)", unit: "訊息 (Message)", protocol: "SSL/TLS, JPEG, ASCII", desc: "負責資料格式轉換（編碼/解碼）、壓縮與解壓縮，以及資料加密/解密以確保安全。", color: "border-indigo-500 bg-indigo-950/30 text-indigo-200" },
-            { id: 5, name: "第 5 層：會議層 (Session Layer)", unit: "訊息 (Message)", protocol: "NetBIOS, RPC", desc: "負責建立、管理與終止傳輸資料兩端的交談與連線規則（如確認雙方通訊模式）。", color: "border-blue-500 bg-blue-950/30 text-blue-200" },
-            { id: 4, name: "第 4 層：傳輸層 (Transport Layer)", unit: "區段 (Segment)", protocol: "TCP, UDP", desc: "將長訊息切割成多個「區段」，並確保資料正確、安全送達（TCP 提供可靠確認，UDP 追求速度）。", color: "border-cyan-500 bg-cyan-950/30 text-cyan-200" },
-            { id: 3, name: "第 3 層：網路層 (Network Layer)", unit: "封包 (Packet)", protocol: "IP, ICMP, 路由器 (Router)", desc: "加入「IP 位址」，負責在複雜的網際網路中選取出最佳傳輸路徑（Routing）。", color: "border-emerald-500 bg-emerald-950/30 text-emerald-200" },
-            { id: 2, name: "第 2 層：資料連結層 (Data Link Layer)", unit: "資料框 (Frame)", protocol: "MAC 位址, 交換器 (Switch)", desc: "加入「MAC 位址」與錯誤檢查碼，確保節點與節點之間資料傳送的正確性。", color: "border-amber-500 bg-amber-950/30 text-amber-200" },
-            { id: 1, name: "第 1 層：實體層 (Physical Layer)", unit: "位元 (Bit)", protocol: "網路卡, 集線器 (Hub), 光纖/電纜", desc: "將資料轉換成電子信號（電壓高低或光脈衝），透過實體傳輸媒介實際傳送出去。", color: "border-rose-500 bg-rose-950/30 text-rose-200" }
-        ];
-
-        // 初始化畫面
-        function initLayers() {
-            const senderContainer = document.getElementById('senderLayers');
-            const receiverContainer = document.getElementById('receiverLayers');
-            
-            senderContainer.innerHTML = '';
-            receiverContainer.innerHTML = '';
-
-            // 發送端 (7 到 1)
-            osiLayers.forEach(layer => {
-                senderContainer.innerHTML += `
-                    <div id="sender-layer-${layer.id}" onclick="showLayerDetail(${layer.id})" class="layer-box border ${layer.color} p-2 rounded-lg cursor-pointer text-xs flex justify-between items-center transition">
-                        <span class="font-bold">L${layer.id} ${layer.name.split('：')[1].split(' ')[0]}</span>
-                        <span class="text-[10px] opacity-75">${layer.unit}</span>
-                    </div>
-                `;
-            });
-
-            // 接收端 (1 到 7，反向呈現符合解封裝順序)
-            const reversedLayers = [...osiLayers].reverse();
-            reversedLayers.forEach(layer => {
-                receiverContainer.innerHTML += `
-                    <div id="receiver-layer-${layer.id}" onclick="showLayerDetail(${layer.id})" class="layer-box border ${layer.color} p-2 rounded-lg cursor-pointer text-xs flex justify-between items-center transition">
-                        <span class="font-bold">L${layer.id} ${layer.name.split('：')[1].split(' ')[0]}</span>
-                        <span class="text-[10px] opacity-75">${layer.unit}</span>
-                    </div>
-                `;
-            });
+          `;
         }
+      }
+    }
 
-        function showLayerDetail(layerId) {
-            const layer = osiLayers.find(l => l.id === layerId);
-            if (!layer) return;
+    async function startAuto() {
+      const myRun = ++animRunId;
+      document.getElementById('btnAuto').disabled = true;
+      for (let i = 0; i < STEPS.length; i++) {
+        if (myRun !== animRunId) return; // Properly cancelled by reset!
+        currentStepIdx = i;
+        renderOnion(i);
+        await new Promise(r => setTimeout(r, STEPS[i].phase === 'wire' ? 1400 : 1000));
+      }
+      if (myRun === animRunId) {
+        document.getElementById('btnAuto').disabled = false;
+      }
+    }
 
-            document.getElementById('currentLayerBadge').innerText = `Layer ${layer.id}`;
-            document.getElementById('currentLayerTitle').innerText = layer.name;
-            document.getElementById('layerDesc').innerText = layer.desc;
-            document.getElementById('layerUnit').innerText = `資料單位：${layer.unit} | 相關協定/硬體：${layer.protocol}`;
+    function nextSingleStep() {
+      animRunId++; // Cancel any running auto animation
+      document.getElementById('btnAuto').disabled = false;
+      currentStepIdx = (currentStepIdx + 1) % STEPS.length;
+      renderOnion(currentStepIdx);
+    }
+
+    function resetAll() {
+      animRunId++; // Immediately halts any running async loop
+      currentStepIdx = -1;
+      document.getElementById('btnAuto').disabled = false;
+      document.getElementById('btnStep').textContent = `👣 單步往下走 (0/${STEPS.length})`;
+      document.getElementById('stepBadge').textContent = '待機中';
+      document.getElementById('stageTitle').textContent = '📦 即時封裝洋蔥透視';
+      document.querySelectorAll('.layer-box').forEach(el => el.classList.remove('active-layer'));
+      document.getElementById('onionStage').innerHTML =
+        `<div style="color:#94a3b8;font-size:0.9rem;">已重置！輸入你想傳的訊息，再點「▶ 自動播放動畫」或「👣 單步往下走」。</div>`;
+    }
+
+    // ---------- 7-Layer Sorting Mini-Game ----------
+    let sortChosen = [];
+
+    function initSortGame() {
+      sortChosen = [];
+      const pool = document.getElementById('sortPool');
+      const slots = document.getElementById('sortSlots');
+      const fb = document.getElementById('sortFeedback');
+      pool.innerHTML = '';
+      slots.innerHTML = '';
+      fb.textContent = '';
+
+      const shuffled = [...LAYERS].sort(() => Math.random() - 0.5);
+      shuffled.forEach(l => {
+        const btn = document.createElement('button');
+        btn.className = 'sort-chip';
+        btn.textContent = `${l.short} (${l.en})`;
+        btn.onclick = () => pickSortLayer(l, btn);
+        pool.appendChild(btn);
+      });
+    }
+
+    function pickSortLayer(layer, btn) {
+      const expectedId = 7 - sortChosen.length;
+      const fb = document.getElementById('sortFeedback');
+      if (layer.id === expectedId) {
+        btn.classList.add('used');
+        sortChosen.push(layer);
+        const tag = document.createElement('span');
+        tag.className = 'slot-item';
+        tag.textContent = `L${layer.id} ${layer.short}`;
+        document.getElementById('sortSlots').appendChild(tag);
+        if (sortChosen.length === 7) {
+          fb.style.color = '#4ade80';
+          fb.textContent = '🏆 滿分通關！你已經完全記住「應、表、會、傳、網、資、實」七層順序了！';
+        } else {
+          fb.style.color = '#38bdf8';
+          fb.textContent = `✅ 正確！下一層是第 ${expectedId - 1} 層，提示：應表會傳網資實`;
         }
+      } else {
+        fb.style.color = '#f87171';
+        fb.textContent = `❌ 還不是「${layer.short}」喔！現在要找的是第 ${expectedId} 層（口訣：應表會傳網資實）`;
+      }
+    }
 
-        let isAnimating = false;
-
-        async function startAnimation() {
-            if (isAnimating) return;
-            isAnimating = false; // reset flag for safety
-            isAnimating = true;
-            
-            document.getElementById('startBtn').disabled = true;
-            document.getElementById('animationStatus').innerText = "狀態：發送端封裝中 (Encapsulation)...";
-
-            // 清除所有高亮
-            document.querySelectorAll('.layer-box').forEach(el => el.classList.remove('active-layer'));
-
-            // 1. 發送端從 7 走到 1
-            for (let i = 0; i < osiLayers.length; i++) {
-                const layer = osiLayers[i];
-                highlightSenderLayer(layer.id);
-                showLayerDetail(layer.id);
-                updatePacketVisual(layer, 'encapsulating');
-                await sleep(700);
-            }
-
-            // 2. 網路傳輸中
-            document.getElementById('animationStatus').innerText = "狀態：透過實體網路傳輸中 (Medium)...";
-            document.getElementById('packetVisual').innerHTML = `
-                <div class="packet-anim text-blue-400 font-bold text-sm">
-                    🚀 實體信號 (Bits) 正在穿梭網際網路中...
-                </div>
-                <div class="text-[10px] text-slate-400 mt-1">路由器 (Router) 依據 IP 決定最佳路徑</div>
-            `;
-            await sleep(1500);
-
-            // 3. 接收端從 1 走到 7
-            document.getElementById('animationStatus').innerText = "狀態：接收端解封裝中 (Decapsulation)...";
-            const receiverOrder = [1, 2, 3, 4, 5, 6, 7];
-            for (let i = 0; i < receiverOrder.length; i++) {
-                const layerId = receiverOrder[i];
-                const layer = osiLayers.find(l => l.id === layerId);
-                highlightReceiverLayer(layer.id);
-                showLayerDetail(layer.id);
-                updatePacketVisual(layer, 'decapsulating');
-                await sleep(700);
-            }
-
-            document.getElementById('animationStatus').innerText = "狀態：傳輸完成！資料已成功送達。";
-            document.getElementById('packetVisual').innerHTML = `
-                <div class="text-emerald-400 font-bold text-sm">
-                    ✅ 網頁資料已成功載入！
-                </div>
-                <div class="text-[10px] text-slate-400 mt-1">使用者順利在瀏覽器看到網頁畫面</div>
-            `;
-            document.getElementById('startBtn').disabled = false;
-            isAnimating = false;
-        }
-
-        function highlightSenderLayer(id) {
-            document.querySelectorAll('#senderLayers .layer-box').forEach(el => el.classList.remove('active-layer'));
-            const el = document.getElementById(`sender-layer-${id}`);
-            if (el) el.classList.add('active-layer');
-        }
-
-        function highlightReceiverLayer(id) {
-            document.querySelectorAll('#receiverLayers .layer-box').forEach(el => el.classList.remove('active-layer'));
-            const el = document.getElementById(`receiver-layer-${id}`);
-            if (el) el.classList.add('active-layer');
-        }
-
-        function updatePacketVisual(layer, mode) {
-            const actionText = mode === 'encapsulating' ? '⬇️ 封裝中：加上' : '⬆️ 解封裝：剝除';
-            document.getElementById('packetVisual').innerHTML = `
-                <div class="text-xs text-blue-300 font-semibold">${actionText} 第 ${layer.id} 層標頭</div>
-                <div class="text-sm font-bold text-white mt-1">${layer.unit}</div>
-                <div class="text-[10px] text-slate-400 mt-0.5">涉及協定：${layer.protocol}</div>
-            `;
-        }
-
-        function resetAnimation() {
-            isAnimating = false;
-            document.querySelectorAll('.layer-box').forEach(el => el.classList.remove('active-layer'));
-            document.getElementById('startBtn').disabled = false;
-            document.getElementById('animationStatus').innerText = "狀態：閒置中";
-            document.getElementById('currentLayerBadge').innerText = "等待開始";
-            document.getElementById('currentLayerTitle').innerText = "準備就緒";
-            document.getElementById('layerDesc').innerText = "請點擊上方按鈕開始模擬資料傳輸過程，或直接點擊任一層查看詳細說明。";
-            document.getElementById('layerUnit').innerText = "-";
-            document.getElementById('packetVisual').innerHTML = `<span class="text-xs text-slate-400">點擊上方「開始動畫模擬」觀看資料流動</span>`;
-        }
-
-        function sleep(ms) {
-            return new Promise(resolve => setTimeout(resolve, ms));
-        }
-
-        // 頁面載入時初始化
-        window.onload = initLayers;
-    </script>
+    window.addEventListener('DOMContentLoaded', () => {
+      renderStacks();
+      initSortGame();
+      inspectLayer(7);
+    });
+  </script>
 </body>
 </html>
